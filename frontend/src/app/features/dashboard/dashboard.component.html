@@ -1,0 +1,72 @@
+<main class="container">
+  <h1>Governança de Consumo de IA</h1>
+
+  <form (ngSubmit)="search()" class="filters">
+    <label>
+      Developer ID
+      <input type="text" [(ngModel)]="developerId" name="developerId" required />
+    </label>
+    <label>
+      Mês
+      <input type="month" [(ngModel)]="month" name="month" />
+    </label>
+    <button type="submit" [disabled]="loading">Consultar</button>
+  </form>
+
+  @if (loading) {
+    <p>A carregar dados...</p>
+  }
+
+  @if (errorMessage) {
+    <p role="alert">{{ errorMessage }}</p>
+  }
+
+  @if (!loading && emptyState) {
+    <p>Sem eventos registados para este developer / período.</p>
+  }
+
+  @if (summary) {
+    <section class="cards">
+      <div><strong>Custo total:</strong> ${{ summary.total_cost_usd | number:'1.2-2' }}</div>
+      <div><strong>Total de eventos:</strong> {{ summary.total_events }}</div>
+      <div><strong>Última atividade:</strong> {{ summary.last_activity }}</div>
+    </section>
+
+    <section>
+      <h2>Detalhamento por ferramenta</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Ferramenta</th>
+            <th>Quantidade</th>
+            <th>Custo (USD)</th>
+            <th>Eventos</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tool of tools; track tool) {
+            <tr>
+              <td>{{ tool }}</td>
+              <td>{{ summary.by_tool[tool]?.quantity ?? 0 }}</td>
+              <td>{{ summary.by_tool[tool]?.cost_usd ?? 0 | number:'1.2-2' }}</td>
+              <td>{{ summary.by_tool[tool]?.events ?? 0 }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (events.length > 0) {
+    <section>
+      <h2>Eventos mais recentes</h2>
+      <ul>
+        @for (ev of events; track ev.event_id) {
+          <li>
+            {{ ev.timestamp }} — <strong>{{ ev.tool }}</strong> — qtd: {{ ev.quantity }} — ${{ ev.cost_usd | number:'1.2-2' }}
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</main>

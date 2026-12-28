@@ -1,0 +1,13 @@
+# Go
+api/api.exe
+api/*.test
+api/coverage.out
+
+# Angular / Node
+frontend/dist/
+frontend/.angular/
+frontend/node_modules/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
