@@ -1,0 +1,7 @@
+{
+"terminal.integrated.defaultProfile.windows": "Git Bash",
+"editor.formatOnSave": true,
+"[go]": {
+"editor.defaultFormatter": "golang.go"
+}
+}
