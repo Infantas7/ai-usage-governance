@@ -7,6 +7,7 @@ import (
 	"math"
 	"strings"
 	"time"
+	"sort"
 
 	"github.com/google/uuid"
 	"github.com/seu-usuario/ai-usage-governance/api/internal/handler"
@@ -113,13 +114,33 @@ func (s *UsageService) CreateEvent(ctx context.Context, req handler.EventRequest
 	return nil, nil
 }
 
-func (s *UsageService) ListEvents(ctx context.Context, developerID string, limit int) (handler.EventsResponse, error) {
-	records, err := s.repo.ListEventsByDeveloper(ctx, developerID, limit)
+func (s *UsageService) ListEvents(ctx context.Context, developerID string, limit int, month string) (handler.EventsResponse, error) {
+	var (
+		records []EventRecord
+		err     error
+	)
+
+	if month != "" {
+		records, err = s.repo.ListEventsByDeveloperAndMonth(ctx, developerID, month)
+	} else {
+		records, err = s.repo.ListEventsByDeveloper(ctx, developerID, limit)
+	}
 	if err != nil {
 		return handler.EventsResponse{}, err
 	}
 	if len(records) == 0 {
 		return handler.EventsResponse{}, handler.ErrNotFound
+	}
+
+	sort.Slice(records, func(i, j int) bool {
+		if records[i].Timestamp.Equal(records[j].Timestamp) {
+			return records[i].EventID > records[j].EventID
+		}
+		return records[i].Timestamp.After(records[j].Timestamp)
+	})
+
+	if month != "" && limit > 0 && len(records) > limit {
+		records = records[:limit]
 	}
 
 	items := make([]handler.EventItem, 0, len(records))
@@ -135,6 +156,7 @@ func (s *UsageService) ListEvents(ctx context.Context, developerID string, limit
 
 	return handler.EventsResponse{Items: items}, nil
 }
+
 
 func (s *UsageService) GetSummary(ctx context.Context, developerID string, month string) (handler.SummaryResponse, error) {
 	records, err := s.repo.ListEventsByDeveloperAndMonth(ctx, developerID, month)

@@ -35,31 +35,24 @@ export class DashboardComponent {
       return;
     }
 
-    this.loading = true;
-    this.errorMessage = '';
-    this.emptyState = false;
-    this.summary = null;
-    this.events = [];
-    this.cdr.markForCheck();
+    const selectedMonth = this.month?.trim() || '';
 
     forkJoin({
-      summary: this.usageService.getSummary(devId, this.month),
+      summary: this.usageService.getSummary(devId, selectedMonth || undefined),
       events: this.usageService.getEvents(devId, 20),
     }).subscribe({
       next: ({ summary, events }) => {
+        const effectiveMonth = selectedMonth || summary?.month || '';
+        const rawItems = events.items ?? [];
+        const filteredEvents = effectiveMonth
+          ? rawItems.filter((item) => item.timestamp?.startsWith(effectiveMonth))
+          : rawItems;
+
         this.summary = summary;
-        this.events = events.items ?? [];
-        this.emptyState = this.events.length === 0;
+        this.events = filteredEvents;
+        this.emptyState =
+          (summary?.total_events ?? 0) === 0 && filteredEvents.length === 0;
         this.loading = false;
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.loading = false;
-        if (err?.status === 404) {
-          this.emptyState = true;
-        } else {
-          this.errorMessage = 'Não foi possível carregar os dados de consumo.';
-        }
         this.cdr.markForCheck();
       },
     });

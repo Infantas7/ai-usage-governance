@@ -21,7 +21,7 @@ type DynamoDBRepository struct {
 
 type dynamoItem struct {
 	DeveloperID string  `dynamodbav:"developer_id"`
-	SK          string  `dynamodbav:"sk"`
+	SK          string  `dynamodbav:"event_sk"`
 	EventID     string  `dynamodbav:"event_id"`
 	Tool        string  `dynamodbav:"tool"`
 	Quantity    float64 `dynamodbav:"quantity"`

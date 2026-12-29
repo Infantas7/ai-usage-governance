@@ -25,9 +25,9 @@
     <p>Sem eventos registados para este developer / período.</p>
   }
 
-  @if (summary) {
+    @if (summary) {
     <section class="cards">
-      <div><strong>Custo total:</strong> ${{ summary.total_cost_usd | number:'1.2-2' }}</div>
+      <div><strong>Custo total:</strong> ${{ summary.total_cost_usd | number:'1.2-4' }}</div>
       <div><strong>Total de eventos:</strong> {{ summary.total_events }}</div>
       <div><strong>Última atividade:</strong> {{ summary.last_activity }}</div>
     </section>
@@ -48,7 +48,7 @@
             <tr>
               <td>{{ tool }}</td>
               <td>{{ summary.by_tool[tool]?.quantity ?? 0 }}</td>
-              <td>{{ summary.by_tool[tool]?.cost_usd ?? 0 | number:'1.2-2' }}</td>
+              <td>{{ summary.by_tool[tool]?.cost_usd ?? 0 | number:'1.2-4' }}</td>
               <td>{{ summary.by_tool[tool]?.events ?? 0 }}</td>
             </tr>
           }
@@ -57,16 +57,18 @@
     </section>
   }
 
+
   @if (events.length > 0) {
     <section>
-      <h2>Eventos mais recentes</h2>
+      <h2>Eventos do mês ({{ month || summary?.month || 'todos' }})</h2>
       <ul>
-        @for (ev of events; track ev.event_id) {
+        @for (ev of events; track ev.timestamp + '-' + ev.tool + '-' + $index) {
           <li>
-            {{ ev.timestamp }} — <strong>{{ ev.tool }}</strong> — qtd: {{ ev.quantity }} — ${{ ev.cost_usd | number:'1.2-2' }}
+            {{ ev.timestamp }} — <strong>{{ ev.tool }}</strong> — qtd: {{ ev.quantity }} — ${{ ev.cost_usd | number:'1.2-4' }}
           </li>
         }
       </ul>
     </section>
   }
+
 </main>

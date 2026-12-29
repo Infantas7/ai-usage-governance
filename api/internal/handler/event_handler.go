@@ -59,7 +59,7 @@ var (
 
 type UsageService interface {
 	CreateEvent(ctx context.Context, req EventRequest) ([]ValidationError, error)
-	ListEvents(ctx context.Context, developerID string, limit int) (EventsResponse, error)
+	ListEvents(ctx context.Context, developerID string, limit int, month string) (EventsResponse, error)
 	GetSummary(ctx context.Context, developerID string, month string) (SummaryResponse, error)
 	Health(ctx context.Context) error
 }
@@ -119,6 +119,14 @@ func (h *EventHandler) ListEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	month := strings.TrimSpace(r.URL.Query().Get("month"))
+	if month != "" {
+		if _, err := time.Parse("2006-01", month); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "parâmetro month inválido (use YYYY-MM)"})
+			return
+		}
+	}
+
 	limit := 20
 	if rawLimit := r.URL.Query().Get("limit"); rawLimit != "" {
 		parsed, err := strconv.Atoi(rawLimit)
@@ -129,8 +137,12 @@ func (h *EventHandler) ListEvents(w http.ResponseWriter, r *http.Request) {
 		limit = parsed
 	}
 
-	resp, err := h.service.ListEvents(r.Context(), developerID, limit)
+	resp, err := h.service.ListEvents(r.Context(), developerID, limit, month)
 	if err != nil {
+		if errors.Is(err, ErrBadRequest) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
 		if errors.Is(err, ErrNotFound) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "nenhum evento encontrado"})
 			return
