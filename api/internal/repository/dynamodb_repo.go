@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/seu-usuario/ai-usage-governance/api/internal/service"
 )
+
 
 type DynamoDBRepository struct {
 	client *dynamodb.Client
@@ -70,15 +72,56 @@ func (r *DynamoDBRepository) PutEvent(ctx context.Context, record service.EventR
 		return fmt.Errorf("marshal item: %w", err)
 	}
 
-	_, err = r.client.PutItem(ctx, &dynamodb.PutItemInput{
-		TableName: aws.String(r.table),
-		Item:      av,
+	dedupItem, err := attributevalue.MarshalMap(map[string]any{
+		"developer_id": "DEDUP#EVENT",
+		"event_sk":     "EVENT#" + record.EventID,
+		"event_id":     record.EventID,
+		"created_at":   time.Now().UTC().Format(time.RFC3339Nano),
 	})
 	if err != nil {
-		return fmt.Errorf("put item: %w", err)
+		return fmt.Errorf("marshal dedup item: %w", err)
+	}
+
+	_, err = r.client.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{
+		TransactItems: []types.TransactWriteItem{
+			{
+				Put: &types.Put{
+					TableName:           aws.String(r.table),
+					Item:                av,
+					ConditionExpression: aws.String("attribute_not_exists(event_sk)"),
+				},
+			},
+			{
+				Put: &types.Put{
+					TableName:           aws.String(r.table),
+					Item:                dedupItem,
+					ConditionExpression: aws.String("attribute_not_exists(event_sk)"),
+				},
+			},
+		},
+	})
+	if err != nil {
+		if isConditionalCheckCanceled(err) {
+			return service.ErrDuplicateEvent
+		}
+		return fmt.Errorf("transact put event: %w", err)
 	}
 	return nil
 }
+
+func isConditionalCheckCanceled(err error) bool {
+	var txErr *types.TransactionCanceledException
+	if !errors.As(err, &txErr) {
+		return false
+	}
+	for _, reason := range txErr.CancellationReasons {
+		if reason.Code != nil && *reason.Code == "ConditionalCheckFailed" {
+			return true
+		}
+	}
+	return false
+}
+
 
 func (r *DynamoDBRepository) ListEventsByDeveloper(ctx context.Context, developerID string, limit int) ([]service.EventRecord, error) {
 	out, err := r.client.Query(ctx, &dynamodb.QueryInput{

@@ -55,7 +55,9 @@ type EventsResponse struct {
 var (
 	ErrNotFound   = errors.New("not found")
 	ErrBadRequest = errors.New("bad request")
+	ErrConflict   = errors.New("conflict")
 )
+
 
 type UsageService interface {
 	CreateEvent(ctx context.Context, req EventRequest) ([]ValidationError, error)
@@ -89,6 +91,7 @@ func (h *EventHandler) Health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
+
 func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	var req EventRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -104,6 +107,10 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
+		if errors.Is(err, ErrConflict) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "evento duplicado"})
+			return
+		}
 		h.logger.Error("failed to create event", "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "falha ao gravar evento"})
 		return
@@ -111,6 +118,7 @@ func (h *EventHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusCreated, map[string]string{"status": "created"})
 }
+
 
 func (h *EventHandler) ListEvents(w http.ResponseWriter, r *http.Request) {
 	developerID := strings.TrimSpace(r.PathValue("developer_id"))

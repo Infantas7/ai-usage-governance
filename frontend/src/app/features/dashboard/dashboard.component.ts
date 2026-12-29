@@ -25,7 +25,7 @@ export class DashboardComponent {
 
   summary: SummaryResponse | null = null;
   events: EventItem[] = [];
-  readonly tools: ToolName[] = ['copilot', 'cursor', 'devin'];
+  readonly tools: ToolName[] = ['bedrock', 'copilot', 'devin'];
 
   search(): void {
     const devId = this.developerId.trim();
@@ -36,6 +36,9 @@ export class DashboardComponent {
     }
 
     const selectedMonth = this.month?.trim() || '';
+    this.loading = true;
+    this.errorMessage = '';
+    this.emptyState = false;
 
     forkJoin({
       summary: this.usageService.getSummary(devId, selectedMonth || undefined),
@@ -55,6 +58,15 @@ export class DashboardComponent {
         this.loading = false;
         this.cdr.markForCheck();
       },
+      error: () => {
+        this.summary = null;
+        this.events = [];
+        this.emptyState = true;
+        this.errorMessage = 'Não foi possível carregar os dados de uso.';
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
     });
   }
 }
+

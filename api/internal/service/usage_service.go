@@ -108,10 +108,14 @@ func (s *UsageService) CreateEvent(ctx context.Context, req handler.EventRequest
 		Timestamp:   parsedTS,
 	}
 
-	if err := s.repo.PutEvent(ctx, record); err != nil {
+			if err := s.repo.PutEvent(ctx, record); err != nil {
+		if errors.Is(err, ErrDuplicateEvent) {
+			return nil, fmt.Errorf("%w: %v", handler.ErrConflict, err)
+		}
 		return nil, err
 	}
 	return nil, nil
+
 }
 
 func (s *UsageService) ListEvents(ctx context.Context, developerID string, limit int, month string) (handler.EventsResponse, error) {

@@ -1,4 +1,4 @@
-export type ToolName = 'devin' | 'copilot' | 'cursor';
+export type ToolName = 'devin' | 'copilot' | 'bedrock';
 
 export interface ToolSummary {
   quantity: number;
