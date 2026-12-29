@@ -39,4 +39,27 @@ put_event "dev-123" "2026-12-05T10:15:00Z" "copilot" 1650 "0.0045"
 put_event "dev-123" "2026-12-12T14:30:00Z" "cursor" 4500 "0.0267"
 put_event "dev-123" "2026-12-20T09:00:00Z" "devin" 2900 "0.0172"
 
+
+put_event "dev-123" "2026-12-05T10:15:00Z" "copilot" 1650 "0.0045"
+put_event "dev-123" "2026-12-12T14:30:00Z" "cursor"  4500 "0.0267"
+put_event "dev-123" "2026-12-20T09:00:00Z" "devin"   2900 "0.0172"
+
+put_event "dev-123" "2026-11-08T11:00:00Z" "copilot" 1200 "0.0100"
+put_event "dev-123" "2026-11-19T16:20:00Z" "cursor"  3100 "0.0200"
+put_event "dev-123" "2026-11-27T18:10:00Z" "devin"   2100 "0.0200"
+
+put_event "dev-456" "2026-12-03T09:15:00Z" "copilot" 2400 "0.0200"
+put_event "dev-456" "2026-12-14T13:45:00Z" "cursor"  5200 "0.0400"
+put_event "dev-456" "2026-12-22T17:05:00Z" "devin"   3800 "0.0300"
+put_event "dev-456" "2026-11-05T08:40:00Z" "copilot" 1800 "0.0100"
+put_event "dev-456" "2026-11-16T15:30:00Z" "cursor"  2700 "0.0200"
+put_event "dev-456" "2026-11-29T19:00:00Z" "devin"   4100 "0.0300"
+
+put_event "dev-789" "2026-12-07T10:00:00Z" "copilot"  950 "0.0100"
+put_event "dev-789" "2026-12-15T12:25:00Z" "cursor"  3400 "0.0200"
+put_event "dev-789" "2026-12-21T14:50:00Z" "devin"   2600 "0.0200"
+put_event "dev-789" "2026-11-04T09:20:00Z" "copilot" 1500 "0.0100"
+put_event "dev-789" "2026-11-18T11:45:00Z" "cursor"  2950 "0.0200"
+put_event "dev-789" "2026-11-25T16:15:00Z" "devin"   3300 "0.0200"
+
 echo "Seed concluído em ${TABLE}."
