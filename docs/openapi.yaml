@@ -1,0 +1,300 @@
+openapi: 3.1.0
+info:
+  title: AI Usage Governance API
+  version: 1.0.0
+  description: API para registro idempotente de eventos de consumo de IA, consulta por desenvolvedor e resumo mensal.
+servers:
+  - url: http://localhost:8080
+    description: Ambiente local
+
+paths:
+  /health:
+    get:
+      summary: Verifica saúde da API e do repositório
+      operationId: getHealth
+      responses:
+        "200":
+          description: Serviço saudável
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+              example:
+                status: ok
+        "503":
+          description: Serviço indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+              example:
+                status: unhealthy
+
+  /events:
+    post:
+      summary: Registra um evento de consumo (idempotente)
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventRequest"
+            example:
+              event_id: "550e8400-e29b-41d4-a716-446655440000"
+              developer_id: "dev-123"
+              tool: "copilot"
+              quantity: 1500
+              cost_usd: 0.45
+              timestamp: "2026-12-29T14:30:00Z"
+      responses:
+        "201":
+          description: Evento criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedResponse"
+              example:
+                status: created
+        "400":
+          description: JSON inválido ou falha de validação nos campos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorResponse"
+        "409":
+          description: Evento duplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: evento duplicado
+        "500":
+          description: Falha ao gravar evento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /developers/{developer_id}/events:
+    get:
+      summary: Lista eventos de um desenvolvedor
+      operationId: listDeveloperEvents
+      parameters:
+        - $ref: "#/components/parameters/DeveloperId"
+        - $ref: "#/components/parameters/MonthQuery"
+        - name: limit
+          in: query
+          required: false
+          description: Quantidade máxima de itens (1 a 100, padrão 20)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Eventos encontrados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /developers/{developer_id}/summary:
+    get:
+      summary: Retorna o resumo mensal por desenvolvedor
+      operationId: getDeveloperSummary
+      parameters:
+        - $ref: "#/components/parameters/DeveloperId"
+        - name: month
+          in: query
+          required: false
+          description: "Mês no formato YYYY-MM (padrão: mês UTC atual)"
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: "2026-12"
+      responses:
+        "200":
+          description: Resumo consolidado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+
+components:
+  parameters:
+    DeveloperId:
+      name: developer_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    MonthQuery:
+      name: month
+      in: query
+      required: false
+      description: Filtro opcional no formato YYYY-MM
+      schema:
+        type: string
+        pattern: '^\d{4}-\d{2}$'
+        example: "2026-12"
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, unhealthy]
+
+    CreatedResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: created
+
+    EventRequest:
+      type: object
+      required: [event_id, developer_id, tool, quantity, cost_usd, timestamp]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        developer_id:
+          type: string
+          minLength: 1
+        tool:
+          type: string
+          enum: [devin, copilot, bedrock]
+        quantity:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+        cost_usd:
+          type: number
+          format: double
+          minimum: 0
+        timestamp:
+          type: string
+          format: date-time
+
+    EventItem:
+      type: object
+      required: [event_id, tool, quantity, cost_usd, timestamp]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        tool:
+          type: string
+          enum: [devin, copilot, bedrock]
+        quantity:
+          type: number
+          format: double
+        cost_usd:
+          type: number
+          format: double
+        timestamp:
+          type: string
+          format: date-time
+
+    EventsResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventItem"
+
+    ToolSummary:
+      type: object
+      required: [quantity, cost_usd, events]
+      properties:
+        quantity:
+          type: number
+          format: double
+        cost_usd:
+          type: number
+          format: double
+        events:
+          type: integer
+
+    SummaryResponse:
+      type: object
+      required:
+        - developer_id
+        - month
+        - total_cost_usd
+        - total_events
+        - by_tool
+        - last_activity
+      properties:
+        developer_id:
+          type: string
+        month:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+        total_cost_usd:
+          type: number
+          format: double
+        total_events:
+          type: integer
+        by_tool:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ToolSummary"
+        last_activity:
+          type: string
+          format: date-time
+
+    ValidationError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+
+    ValidationErrorResponse:
+      type: object
+      required: [errors]
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationError"
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+  responses:
+    ErrorResponse:
+      description: Resposta de erro
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
